@@ -1,0 +1,13 @@
+# Everything at the top level is ignored except the workspace's own files, so
+# the engine repositories that setup.sh clones here (repos.txt) and the
+# installed toolchain (.toolchain/) are never committed. To add a top-level
+# file to the workspace, list it below.
+/*
+!/.envrc
+!/.github/
+!/.gitignore
+!/README.md
+!/docs/
+!/repos.txt
+!/setup.sh
+!/toolchain.lock
