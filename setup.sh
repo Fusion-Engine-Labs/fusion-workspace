@@ -5,7 +5,8 @@
 #   2. installs the pinned toolchain from toolchain.lock into .toolchain/,
 #      verifying every download against its SHA-256;
 #   3. clones the engine repositories from repos.txt next to this script;
-#   4. writes .toolchain/env.sh and .toolchain/env.fish to load the toolchain.
+#   4. downloads their Zig packages, retrying a failing package host;
+#   5. writes .toolchain/env.sh and .toolchain/env.fish to load the toolchain.
 #
 # Safe to re-run: finished steps are skipped, and the toolchain is probed
 # every time. Written for bash 3.2, the version macOS ships.
@@ -350,6 +351,36 @@ clone_repos() {
     done 3<"$root/repos.txt"
 }
 
+# Downloads every checkout's Zig packages (zig build --help configures the
+# project, which fetches them), so the first build needs no network and a
+# flaky package host is retried here instead of failing a build.
+fetch_packages() {
+    local dir url branch attempt log
+    log="$(mktemp)"
+    log "downloading Zig packages"
+    while read -r dir url branch <&3; do
+        case "$dir" in "" | \#*) continue ;; esac
+        [ -f "$root/$dir/build.zig.zon" ] || continue
+        attempt=1
+        while ! (cd "$root/$dir" && "$zig_dir/zig" build --help >/dev/null 2>"$log"); do
+            # Zig reports download failures against the dependency in
+            # build.zig.zon; anything else is the project's own build.zig.
+            if ! grep -q "build.zig.zon:" "$log"; then
+                warn "$dir does not configure with Zig $ZIG_VERSION, so its packages were not downloaded: $(grep -m 1 "error:" "$log" || head -n 1 "$log")"
+                break
+            fi
+            if [ "$attempt" -ge 3 ]; then
+                warn "could not download $dir's Zig packages; zig build will try again: $(grep -m 1 "error:" "$log")"
+                break
+            fi
+            warn "downloading $dir's Zig packages failed; retrying: $(grep -m 1 "error:" "$log")"
+            sleep $((attempt * 20))
+            attempt=$((attempt + 1))
+        done
+    done 3<"$root/repos.txt"
+    rm -f "$log"
+}
+
 # --- environment files ------------------------------------------------------
 
 write_env() {
@@ -407,6 +438,7 @@ install_sdk
 prune_toolchain
 probe_toolchain
 [ "$skip_repos" = 1 ] || clone_repos
+fetch_packages
 write_env
 
 cat >&2 <<EOF

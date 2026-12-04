@@ -67,7 +67,13 @@ workspace: run `direnv allow` once. Re-sourcing the env file is harmless.
    that is not already here, on the branch listed. Use `--ssh` to clone over
    SSH. It never touches a checkout that already exists.
 
-4. **Environment.** It writes `.toolchain/env.sh` (bash and zsh) and
+4. **Zig packages.** It downloads every checkout's Zig dependencies, so the
+   first build needs no network. If a package host fails it retries, and
+   after three failures it warns and carries on; `zig build` will try again
+   later. A checkout whose own `build.zig` does not configure with the pinned
+   Zig gets a one-line warning and is skipped.
+
+5. **Environment.** It writes `.toolchain/env.sh` (bash and zsh) and
    `.toolchain/env.fish`. They put the toolchain first on `PATH` and set
    `ZIMP_SLANGC` and `ZIMP_SPIRV_CROSS`. On Linux they also put slangc's
    libraries on `LD_LIBRARY_PATH`, which slangc needs.
