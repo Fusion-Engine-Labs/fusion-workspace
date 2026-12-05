@@ -4,13 +4,6 @@ name: Setup
 # the engine. It also runs weekly, because setup.sh clones the repositories'
 # current branches and downloads from ziglang.org, LunarG and the Zig
 # package hosts, any of which can change underneath it.
-#
-# While this repository is private, macOS minutes count 10x against the
-# Actions quota, so the weekly run is Linux only; and Linux arm64 (where
-# setup.sh installs Zig only, as LunarG ships no arm64 SDK) is left out
-# because free arm64 runners are for public repositories. Once public, add
-# ubuntu-24.04-arm (with ZIMP_REQUIRE_SHADER_TOOLS unset) and drop the
-# schedule condition.
 on:
   push:
     branches: [main]
@@ -27,11 +20,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "macos-15"]') }}
+        include:
+          - os: ubuntu-24.04
+            shader_tools: "1"
+          - os: macos-15
+            shader_tools: "1"
+          # LunarG ships no Linux arm64 SDK: setup.sh warns and installs Zig
+          # only, and zimp's tool-backed tests skip.
+          - os: ubuntu-24.04-arm
+            shader_tools: ""
     env:
       # zimp's tool-backed tests fail instead of skipping when the tools
       # are missing, which proves env.sh makes them reachable.
-      ZIMP_REQUIRE_SHADER_TOOLS: "1"
+      ZIMP_REQUIRE_SHADER_TOOLS: ${{ matrix.shader_tools }}
       # A fixed place for Zig's package store, so it can be cached.
       ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/.zig-global-cache
     steps:
@@ -60,7 +61,7 @@ jobs:
         run: |
           . .toolchain/env.sh
           zig version
-          slangc -v
+          if [[ -n "$ZIMP_REQUIRE_SHADER_TOOLS" ]]; then slangc -v; fi
           (cd zimp && zig build test --summary line)
           (cd fusion-runtime && zig build test --summary line)
           (cd fusion-editor && zig build check && zig build test --summary line)
