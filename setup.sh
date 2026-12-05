@@ -151,7 +151,7 @@ check_system() {
 
     if [ -z "$missing_required$missing_recommended" ]; then
         log "system packages present"
-        return
+        return 0
     fi
     [ -n "$missing_recommended" ] && warn "recommended but missing:$missing_recommended"
     [ -n "$missing_required" ] && warn "required but missing:$missing_required"
@@ -159,7 +159,7 @@ check_system() {
     if [ "$skip_system" = 1 ] || [ -z "$package_manager" ]; then
         [ -z "$package_manager" ] && warn "no supported package manager (apt-get, dnf, pacman, zypper, brew) found"
         [ -n "$missing_required" ] && die "install the required commands above, then re-run ./setup.sh"
-        return
+        return 0
     fi
     for name in $missing_required $missing_recommended; do
         [ "$name" = sha256sum ] && name=coreutils
@@ -239,7 +239,7 @@ prune_toolchain() {
 install_zig() {
     if [ -x "$zig_dir/zig" ] && [ "$("$zig_dir/zig" version 2>/dev/null)" = "$ZIG_VERSION" ]; then
         log "zig $ZIG_VERSION installed"
-        return
+        return 0
     fi
     local expected
     case "$host" in
@@ -261,7 +261,7 @@ install_zig() {
 install_sdk() {
     if [ -f "$sdk_dir/.installed" ]; then
         log "Vulkan SDK $VULKAN_SDK_VERSION shader tools installed"
-        return
+        return 0
     fi
     local version="$VULKAN_SDK_VERSION" archive staging
     mkdir -p "$toolchain"
@@ -291,7 +291,7 @@ install_sdk() {
         *)
             warn "LunarG publishes no $host Vulkan SDK $version. Install slangc $SLANG_VERSION and spirv-cross yourself and set ZIMP_SLANGC and ZIMP_SPIRV_CROSS; GLSL-only cooks work without them."
             sdk_available=0
-            return
+            return 0
             ;;
     esac
     touch "$sdk_dir/.installed"
