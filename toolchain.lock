@@ -1,7 +1,8 @@
 # The pinned developer toolchain. setup.sh installs exactly these, checking
-# every download against its SHA-256. CI pins the same versions: the
-# mlugg/setup-zig `version:` in each repo's workflows, and VULKAN_SDK_* in
-# zimp's .github/workflows/test.yml. Update them together (see README.md).
+# every download against its SHA-256. zimp's CI installs its shader tools
+# from this file (through setup.sh), so the SDK and Slang versions live only
+# here; Zig is also pinned by mlugg/setup-zig in each repo's workflows, which
+# must match ZIG_VERSION (see README.md).
 #
 # Zig checksums: https://ziglang.org/download/index.json
 ZIG_VERSION=0.17.1

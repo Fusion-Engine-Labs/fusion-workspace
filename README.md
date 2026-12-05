@@ -9,14 +9,10 @@ Fusion engine:
 
 ## Quick start
 
-Linux (x86_64 or arm64) or macOS (Apple silicon or Intel). This repository
-is private for now, so the first clone needs GitHub access to
-Fusion-Engine-Labs: use the GitHub CLI (`gh auth login` first) or SSH. The
-engine repositories are public, and `setup.sh` clones them without auth.
+Linux (x86_64 or arm64) or macOS (Apple silicon or Intel):
 
 ```sh
-gh repo clone Fusion-Engine-Labs/fusion-workspace fusion
-# or: git clone git@github.com:Fusion-Engine-Labs/fusion-workspace.git fusion
+git clone https://github.com/Fusion-Engine-Labs/fusion-workspace.git fusion
 cd fusion
 ./setup.sh
 . .toolchain/env.sh          # fish: source .toolchain/env.fish
@@ -111,23 +107,25 @@ missing, and installs the toolchain.
 
 ## Updating the toolchain
 
-The versions in `toolchain.lock` must match CI. To change them:
+`toolchain.lock` is the only place the Vulkan SDK and Slang versions are
+pinned: zimp's CI checks out this repository's `main` and installs the
+shader tools with `setup.sh`, so a change here reaches it on its next run.
+Zig is also pinned by `mlugg/setup-zig` in each repository's CI. To change
+the versions:
 
 1. Edit `toolchain.lock`.
    - Zig checksums are in <https://ziglang.org/download/index.json>.
    - Vulkan SDK checksums are at
      `https://sdk.lunarg.com/sdk/sha/<version>/<linux|mac>/<file>.txt`.
    - Set `SLANG_VERSION` to what that SDK's `slangc -v` prints.
-2. Update the CI pins to match:
-   - `version:` of `mlugg/setup-zig` in the workflows of fusion-editor,
-     fusion-runtime, fusion-sdk, zGUI (`modern`), zimp and zob;
-   - `VULKAN_SDK_*` and `SLANG_VERSION` in zimp's
-     `.github/workflows/test.yml`.
+2. If Zig changed, update `version:` of `mlugg/setup-zig` in the workflows
+   of fusion-editor, fusion-runtime, fusion-sdk, zGUI (`modern`), zimp and
+   zob to match.
 3. Run `./setup.sh` on each machine.
 
 This repository's own CI (`.github/workflows/setup.yml`) runs `setup.sh`
-from scratch on Ubuntu, Fedora and macOS, then builds and tests the engine.
-It runs on every change, and the Linux jobs also run weekly, so a broken
+from scratch on Ubuntu (x86_64 and arm64), Fedora and macOS, then builds
+and tests the engine. It runs on every change and weekly, so a broken
 download or dependency change shows up before a new developer hits it.
 
 ## Adding a repository
