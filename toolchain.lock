@@ -1,0 +1,19 @@
+# The pinned developer toolchain. setup.sh installs exactly these, checking
+# every download against its SHA-256. CI pins the same versions: the
+# mlugg/setup-zig `version:` in each repo's workflows, and VULKAN_SDK_* in
+# zimp's .github/workflows/test.yml. Update them together (see README.md).
+#
+# Zig checksums: https://ziglang.org/download/index.json
+ZIG_VERSION=0.17.1
+ZIG_SHA256_x86_64_linux=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+ZIG_SHA256_aarch64_linux=a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795
+ZIG_SHA256_x86_64_macos=9af07b20319fbd0c92ee46ad23e81d6a782b1aaea2cfb8dcbff35f1d2c7ddbb7
+ZIG_SHA256_aarch64_macos=75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d
+
+# Vulkan SDK shader tools (slangc, spirv-cross, spirv-val, glslangValidator).
+# Checksums: https://sdk.lunarg.com/sdk/sha/<version>/<linux|mac>/<file>.txt
+# LunarG publishes no Linux arm64 SDK for this version.
+VULKAN_SDK_VERSION=1.4.313.0
+VULKAN_SDK_SHA256_linux=4e957b66ade85eeaee95932aa7e3b45aea64db373c58a5eaefc8228cc71445c2
+VULKAN_SDK_SHA256_macos=782a966ef4d5d68acaa933ff45215df2e34f286df8f6077270202f218110dc20
+SLANG_VERSION=2025.7.1

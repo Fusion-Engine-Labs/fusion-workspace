@@ -1,0 +1,87 @@
+name: Setup
+
+# Proves that ./setup.sh turns a fresh machine into one that builds and tests
+# the engine. It also runs weekly, because setup.sh clones the repositories'
+# current branches and downloads from ziglang.org, LunarG and the Zig
+# package hosts, any of which can change underneath it.
+#
+# While this repository is private, macOS minutes count 10x against the
+# Actions quota, so the weekly run is Linux only; and Linux arm64 (where
+# setup.sh installs Zig only, as LunarG ships no arm64 SDK) is left out
+# because free arm64 runners are for public repositories. Once public, add
+# ubuntu-24.04-arm (with ZIMP_REQUIRE_SHADER_TOOLS unset) and drop the
+# schedule condition.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  hosted:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-24.04"]' || '["ubuntu-24.04", "macos-15"]') }}
+    env:
+      # zimp's tool-backed tests fail instead of skipping when the tools
+      # are missing, which proves env.sh makes them reachable.
+      ZIMP_REQUIRE_SHADER_TOOLS: "1"
+      # A fixed place for Zig's package store, so it can be cached.
+      ZIG_GLOBAL_CACHE_DIR: ${{ github.workspace }}/.zig-global-cache
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Cache toolchain downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/fusion-workspace
+          key: fusion-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('toolchain.lock') }}
+
+      # Packages are content-addressed, so an older store is a safe start;
+      # it spares the package hosts (and their outages) on most runs.
+      - name: Cache Zig packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.ZIG_GLOBAL_CACHE_DIR }}/p
+          key: zig-packages-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: zig-packages-${{ runner.os }}-
+
+      - name: Set up the workspace
+        run: ./setup.sh --yes
+
+      - name: Build and test
+        shell: bash
+        run: |
+          . .toolchain/env.sh
+          zig version
+          slangc -v
+          (cd zimp && zig build test --summary line)
+          (cd fusion-runtime && zig build test --summary line)
+          (cd fusion-editor && zig build check && zig build test --summary line)
+          (cd sandbox-game && zig build test --summary line)
+
+  fedora:
+    name: fedora-44 (container)
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    env:
+      ZIMP_REQUIRE_SHADER_TOOLS: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up the workspace
+        run: ./setup.sh --yes
+
+      - name: Build and test
+        shell: bash
+        run: |
+          . .toolchain/env.sh
+          slangc -v
+          (cd zimp && zig build test --summary line)
+          (cd fusion-editor && zig build check)

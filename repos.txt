@@ -1,0 +1,14 @@
+# Engine repositories that setup.sh clones into this workspace.
+# The editor builds against ../fusion-runtime, and cross-repo work uses
+# `zig build --fork=../<repo>`, so they must stay side by side.
+#
+# directory       url                                                  branch
+zimp              https://github.com/Fusion-Engine-Labs/zimp.git            main
+fusion-sdk        https://github.com/Fusion-Engine-Labs/fusion-sdk.git      main
+fusion-runtime    https://github.com/Fusion-Engine-Labs/fusion-runtime.git  main
+fusion-editor     https://github.com/Fusion-Engine-Labs/fusion-editor.git   main
+zGUI              https://github.com/Fusion-Engine-Labs/zGUI.git            modern
+zcs               https://github.com/Fusion-Engine-Labs/zcs.git             main
+zob               https://github.com/Fusion-Engine-Labs/zob.git             main
+zig.glad          https://github.com/jackparsonss/zig.glad.git              main
+sandbox-game      https://github.com/Zephyr-Engine/example-game.git         main
